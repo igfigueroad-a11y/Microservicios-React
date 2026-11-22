@@ -1,0 +1,54 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: api-gateway
+  cloud:
+    gateway:
+      server:
+        webflux:
+          default-filters:
+            - DedupeResponseHeader=Access-Control-Allow-Origin Access-Control-Allow-Credentials, RETAIN_UNIQUE
+          globalcors:
+            cors-configurations:
+              '[/**]':
+                allowedOrigins: "http://localhost:5173"
+                allowedMethods:
+                  - GET
+                  - POST
+                  - PUT
+                  - PATCH
+                  - DELETE
+                  - OPTIONS
+                allowedHeaders: "*"
+          routes:
+            - id: ms-usuarios
+              uri: lb://ms-usuarios
+              predicates:
+                - Path=/api/auth/**, /api/usuarios/**
+            - id: ms-catalogo
+              uri: lb://ms-catalogo
+              predicates:
+                - Path=/api/productos/**
+            - id: ms-ventas
+              uri: lb://ms-ventas
+              predicates:
+                - Path=/api/ordenes/**
+            - id: ms-contacto
+              uri: lb://ms-contacto
+              predicates:
+                - Path=/api/contactos/**
+            - id: ms-resenas
+              uri: lb://ms-resenas
+              predicates:
+                - Path=/api/resenas/**
+            - id: ms-promociones
+              uri: lb://ms-promociones
+              predicates:
+                - Path=/api/promociones/**
+
+eureka:
+  client:
+    service-url:
+      defaultZone: http://localhost:8761/eureka/
