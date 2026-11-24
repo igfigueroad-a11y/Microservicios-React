@@ -20,10 +20,10 @@ public class UsuarioService {
     private final PasswordEncoder passwordEncoder;
 
     public Usuario registrar(RegistroRequest request) {
-        if (usuarioRepository.existsByNombre(request.getNombre())) {
+        if (usuarioRepository.existsByNombre(request.getNombre().trim())) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Ese nombre de usuario ya está registrado.");
         }
-        if (usuarioRepository.existsByEmail(request.getEmail())) {
+        if (usuarioRepository.existsByEmail(request.getEmail().trim())) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Ese correo electrónico ya está en uso.");
         }
 
@@ -57,4 +57,12 @@ public class UsuarioService {
         usuario.setRol(nuevoRol.toLowerCase());
         return usuarioRepository.save(usuario);
     }
+
+    public void eliminar(Long id) {
+        if (!usuarioRepository.existsById(id)) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "Usuario no encontrado.");
+        }
+        usuarioRepository.deleteById(id);
+    }
+    
 }

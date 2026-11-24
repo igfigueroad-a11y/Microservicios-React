@@ -42,10 +42,19 @@ public class SolicitudContactoService {
         return repository.save(existente);
     }
 
-    public SolicitudContacto marcarRespondida(Long id) {
+    public SolicitudContacto cambiarEstado(Long id, String estado, String respuestaAdmin) {
         SolicitudContacto existente = repository.findById(id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Ticket no encontrado"));
-        existente.setEstado("RESPONDIDA");
+
+        String estadoNormalizado = estado.trim().toUpperCase();
+        if (!estadoNormalizado.equals("APROBADA") && !estadoNormalizado.equals("DESAPROBADA") && !estadoNormalizado.equals("RESPONDIDA")) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Estado inválido. Use APROBADA o DESAPROBADA.");
+        }
+
+        existente.setEstado(estadoNormalizado);
+        if (respuestaAdmin != null && !respuestaAdmin.isBlank()) {
+            existente.setRespuestaAdmin(respuestaAdmin.trim());
+        }
         existente.setFechaRespuesta(LocalDateTime.now());
         return repository.save(existente);
     }

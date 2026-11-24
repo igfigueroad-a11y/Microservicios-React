@@ -27,5 +27,5 @@ public class Usuario {
     private String password;
 
     @Column(nullable = false, length = 20)
-    private String rol; // "admin" o "cliente"
+    private String rol; 
 }

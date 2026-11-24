@@ -51,4 +51,18 @@ public class SolicitudContactoController {
         }
         return ResponseEntity.ok(service.responderSolicitud(id, respuesta));
     }
+
+    @PatchMapping("/{id}/estado")
+    @Operation(summary = "Aprobar o desaprobar consulta/reserva con comentario")
+    public ResponseEntity<SolicitudContacto> actualizarEstado(
+            @PathVariable Long id,
+            @RequestBody Map<String, String> body
+    ) {
+        String estado = body.getOrDefault("estado", "");
+        String respuesta = body.getOrDefault("respuesta", "");
+        if (estado.isBlank()) {
+            return ResponseEntity.badRequest().build();
+        }
+        return ResponseEntity.ok(service.cambiarEstado(id, estado, respuesta));
+    }
 }
