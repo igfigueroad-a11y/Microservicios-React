@@ -5,6 +5,7 @@ import cl.sonidovivo.ms_ventas.model.Orden;
 import cl.sonidovivo.ms_ventas.repository.OrdenRepository;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.client.JdkClientHttpRequestFactory;
 import org.springframework.stereotype.Service;
@@ -23,13 +24,14 @@ public class OrdenService {
     private final OrdenRepository ordenRepository;
     private final RestTemplate restTemplate = new RestTemplate(new JdkClientHttpRequestFactory());
 
-    private static final String CATALOGO_URL = "http://localhost:8082/api/productos";
+    @Value("${CATALOGO_URL:http://localhost:8082/api/productos}")
+    private String catalogoUrl;
 
     @Transactional
     public Orden registrarVenta(Orden orden) {
         for (DetalleOrden item : orden.getItems()) {
             try {
-                String url = CATALOGO_URL + "/" + item.getCodigoProducto()
+                String url = catalogoUrl + "/" + item.getCodigoProducto()
                         + "/descontar-stock?cantidad=" + item.getCantidad();
                 restTemplate.patchForObject(url, null, Object.class);
             } catch (HttpClientErrorException e) {

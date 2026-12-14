@@ -1,0 +1,171 @@
+services:
+  mysql-sonidovivo:
+    image: mysql:8.0
+    container_name: mysql-sonidovivo
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+    ports:
+      - "3308:3306"
+    volumes:
+      - mysql_sonidovivo_data:/var/lib/mysql
+      - ./init.sql:/docker-entrypoint-initdb.d/init.sql
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-uroot", "-proot"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks:
+      - sonidovivo-net
+
+  eureka-server:
+    build:
+      context: .
+      args:
+        SERVICE_DIR: eureka-server/eureka-server
+    container_name: eureka-server
+    ports:
+      - "8761:8761"
+    environment:
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://eureka-server:8761/eureka/
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8761/actuator/health || wget -qO- http://localhost:8761/ > /dev/null || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks:
+      - sonidovivo-net
+
+  api-gateway:
+    build:
+      context: .
+      args:
+        SERVICE_DIR: api-gateway/api-gateway
+    container_name: api-gateway
+    ports:
+      - "8080:8080"
+    depends_on:
+      eureka-server:
+        condition: service_healthy
+    environment:
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://eureka-server:8761/eureka/
+    networks:
+      - sonidovivo-net
+
+  ms-usuarios:
+    build:
+      context: .
+      args:
+        SERVICE_DIR: ms-usuarios/ms-usuarios
+    container_name: ms-usuarios
+    ports:
+      - "8081:8081"
+    depends_on:
+      mysql-sonidovivo:
+        condition: service_healthy
+      eureka-server:
+        condition: service_healthy
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql-sonidovivo:3306/sonidovivo_usuarios?createDatabaseIfNotExist=true&useSSL=false&serverTimezone=UTC&allowPublicKeyRetrieval=true
+      SPRING_DATASOURCE_USERNAME: root
+      SPRING_DATASOURCE_PASSWORD: root
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://eureka-server:8761/eureka/
+      EUREKA_INSTANCE_PREFER_IP_ADDRESS: "true"
+    networks:
+      - sonidovivo-net
+
+  ms-catalogo:
+    build:
+      context: .
+      args:
+        SERVICE_DIR: ms-catalogo/ms-catalogo
+    container_name: ms-catalogo
+    ports:
+      - "8082:8082"
+    depends_on:
+      mysql-sonidovivo:
+        condition: service_healthy
+      eureka-server:
+        condition: service_healthy
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql-sonidovivo:3306/sonidovivo_catalogo?createDatabaseIfNotExist=true&useSSL=false&serverTimezone=UTC&allowPublicKeyRetrieval=true
+      SPRING_DATASOURCE_USERNAME: root
+      SPRING_DATASOURCE_PASSWORD: root
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://eureka-server:8761/eureka/
+      EUREKA_INSTANCE_PREFER_IP_ADDRESS: "true"
+    networks:
+      - sonidovivo-net
+
+  ms-ventas:
+    build:
+      context: .
+      args:
+        SERVICE_DIR: ms-ventas/ms-ventas
+    container_name: ms-ventas
+    ports:
+      - "8083:8083"
+    depends_on:
+      mysql-sonidovivo:
+        condition: service_healthy
+      eureka-server:
+        condition: service_healthy
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql-sonidovivo:3306/sonidovivo_ventas?createDatabaseIfNotExist=true&useSSL=false&serverTimezone=UTC&allowPublicKeyRetrieval=true
+      SPRING_DATASOURCE_USERNAME: root
+      SPRING_DATASOURCE_PASSWORD: root
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://eureka-server:8761/eureka/
+      EUREKA_INSTANCE_PREFER_IP_ADDRESS: "true"
+      CATALOGO_URL: http://ms-catalogo:8082/api/productos
+    networks:
+      - sonidovivo-net
+
+  ms-contacto:
+    build:
+      context: .
+      args:
+        SERVICE_DIR: ms-contacto/ms-contacto
+    container_name: ms-contacto
+    ports:
+      - "8084:8084"
+    depends_on:
+      mysql-sonidovivo:
+        condition: service_healthy
+      eureka-server:
+        condition: service_healthy
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql-sonidovivo:3306/sonidovivo_contacto?createDatabaseIfNotExist=true&useSSL=false&serverTimezone=UTC&allowPublicKeyRetrieval=true
+      SPRING_DATASOURCE_USERNAME: root
+      SPRING_DATASOURCE_PASSWORD: root
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://eureka-server:8761/eureka/
+      EUREKA_INSTANCE_PREFER_IP_ADDRESS: "true"
+    networks:
+      - sonidovivo-net
+
+  ms-resenas:
+    build:
+      context: .
+      args:
+        SERVICE_DIR: ms-resenas/ms-resenas
+    container_name: ms-resenas
+    ports:
+      - "8085:8085"
+    depends_on:
+      mysql-sonidovivo:
+        condition: service_healthy
+      eureka-server:
+        condition: service_healthy
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql-sonidovivo:3306/sonidovivo_resenas?createDatabaseIfNotExist=true&useSSL=false&serverTimezone=UTC&allowPublicKeyRetrieval=true
+      SPRING_DATASOURCE_USERNAME: root
+      SPRING_DATASOURCE_PASSWORD: root
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://eureka-server:8761/eureka/
+      EUREKA_INSTANCE_PREFER_IP_ADDRESS: "true"
+    networks:
+      - sonidovivo-net
+
+volumes:
+  mysql_sonidovivo_data:
+
+networks:
+  sonidovivo-net:
+    driver: bridge
